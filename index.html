@@ -6,7 +6,8 @@
 <title>자리 고르기</title>
 <meta name="claude:search" content="교실 자리배치 도구. 학생이 뽑은 자리 칸에서 자기 번호를 고르면 학번과 이름이 들어가고, 다 고르면 한글(hwpx) 자리배치표 파일로 저장한다. 종이 자리배치표처럼 다섯 분단과 교탁이 그려진 화면이다. 좌석 배치표, 자리 뽑기.">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#15181c);--card:light-dark(#fff,#1f242a);--ink:light-dark(#1b1f24,#e9edf2);--muted:light-dark(#6b7280,#9aa3ad);--line:light-dark(#2b2f36,#aab2bc);--soft:light-dark(#dfe3e8,#39414a);--acc:#2f6fde;--on:light-dark(#e8f0ff,#1d2d4a);--ok:light-dark(#18794e,#5cd39a);--warn:light-dark(#b42318,#ff8a80)}
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--muted:#6b7280;--line:#2b2f36;--soft:#dfe3e8;--acc:#2f6fde;--on:#e8f0ff;--warn:#b42318}
+@supports (color:light-dark(#000,#fff)){:root{--bg:light-dark(#f6f7f9,#15181c);--card:light-dark(#fff,#1f242a);--ink:light-dark(#1b1f24,#e9edf2);--muted:light-dark(#6b7280,#9aa3ad);--line:light-dark(#2b2f36,#aab2bc);--soft:light-dark(#dfe3e8,#39414a);--on:light-dark(#e8f0ff,#1d2d4a);--warn:light-dark(#b42318,#ff8a80)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;overflow-x:clip}
@@ -17,7 +18,7 @@ h1{font-size:22px;margin:0}
 button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--soft);background:var(--card);color:var(--ink);cursor:pointer}
 button.main{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
 button.danger{border-color:var(--warn);color:var(--warn)}
-button:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 main{padding:16px;max-width:1240px;margin:0 auto}
 #msg{max-width:900px;margin:0 auto 12px;padding:10px 14px;border-radius:10px;background:var(--on);display:none}
 #msg.show{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -27,7 +28,17 @@ main{padding:16px;max-width:1240px;margin:0 auto}
 .seat{border-bottom:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;position:relative;padding:14px 4px 6px;text-align:center}
 .seat:last-child{border-bottom:none}
 .seat.x{background:linear-gradient(to top right,transparent calc(50% - 1px),var(--muted) 50%,transparent calc(50% + 1px))}
-.seat select{font-size:16px;padding:4px;border-radius:8px;border:1px solid var(--soft);background:var(--card);color:var(--ink);width:100%;max-width:130px;min-height:36px}
+.pickbtn{font-size:15px;padding:4px 6px;min-height:40px;width:100%;max-width:130px;border-radius:8px;border:1px solid var(--acc);color:var(--acc);background:var(--card);-webkit-appearance:none;appearance:none;touch-action:manipulation}
+.seat.on .pickbtn{border-color:var(--soft);color:var(--muted)}
+#picker{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10;padding:12px}
+#picker.show{display:flex}
+#picker .box{background:var(--card);color:var(--ink);border-radius:16px;padding:16px;width:100%;max-width:520px;max-height:85vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#picker h2{font-size:18px;margin:0 0 12px}
+#nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+#nums button{min-height:52px;padding:4px;font-size:18px;font-weight:700;touch-action:manipulation}
+#nums button.me{background:var(--acc);color:#fff;border-color:var(--acc)}
+#nums button:disabled{opacity:.3}
+#picker .row{margin-top:14px;justify-content:flex-end}
 .who{font-weight:700;min-height:24px;line-height:1.25}
 .who b{font-size:18px}
 .who small{font-size:14px;color:var(--muted);font-weight:400}
@@ -46,7 +57,7 @@ textarea{width:100%;height:160px;font:16px/1.4 Consolas,"Malgun Gothic",monospac
   main{padding:10px 6px}
   .col{grid-template-rows:repeat(6,minmax(78px,auto))}
   .seat{padding:15px 2px 4px}
-  .seat select{font-size:16px;padding:2px 0}
+  .pickbtn{font-size:14px;padding:2px}
   .who b{font-size:13px}.who small{font-size:13px}
   .no{font-size:13px;top:0;left:3px}
   #desk{width:140px;height:48px;font-size:17px}
@@ -80,6 +91,14 @@ textarea{width:100%;height:160px;font:16px/1.4 Consolas,"Malgun Gothic",monospac
   <p class="hint">뽑은 자리 칸에서 <b>내 번호</b>를 고르면 학번과 이름이 들어가요.</p>
   <div id="left"></div>
 </main>
+
+<div id="picker" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="box">
+    <h2 id="pickTitle"></h2>
+    <div id="nums"></div>
+    <div class="row"><button class="danger" id="pickClear">이 자리 비우기</button><button id="pickClose">닫기</button></div>
+  </div>
+</div>
 
 <script>
 {
@@ -159,25 +178,37 @@ function render() {
   $('#room').innerHTML = LAYOUT.map(col => '<div class="col">' + col.map(seat => {
     if (!seat) return '<div class="seat x"></div>';
     const cur = pick[seat], s = byNo(cur);
-    const opts = roster.map(r => {
-      const v = String(r.번호), mine = String(cur) === v;
-      return `<option value="${esc(v)}"${mine ? ' selected' : ''}${used.has(v) && !mine ? ' disabled' : ''}>${esc(v)}번</option>`;
-    }).join('');
     const who = s ? `<b>${esc(s.학번 || s.번호 + '.')}</b> <small>${esc(s.이름)}</small>` : '';
     return `<div class="seat${cur ? ' on' : ''}"><span class="no">${seat}</span><div class="who">${who}</div>
-      <select data-seat="${seat}" aria-label="${seat}번 자리"><option value="">번호</option>${opts}</select></div>`;
+      <button type="button" class="pickbtn" data-seat="${seat}" aria-label="${seat}번 자리 번호 고르기">${cur ? '바꾸기' : '번호 고르기'}</button></div>`;
   }).join('') + '</div>').join('');
   const n = Object.keys(pick).length;
   $('#status').textContent = roster.length ? `${n} / ${roster.length}명 자리 정함` : '먼저 명단을 넣어 주세요';
   const left = roster.filter(s => !used.has(String(s.번호))).map(s => s.번호 + '번');
   $('#left').textContent = roster.length ? (left.length ? '아직 안 고른 번호: ' + left.join(', ') : '모두 자리를 골랐어요') : '';
 }
-$('#room').addEventListener('change', e => {
-  const sel = e.target.closest('select[data-seat]'); if (!sel) return;
-  const seat = +sel.dataset.seat;
-  if (sel.value) pick[seat] = +sel.value; else delete pick[seat];
-  save(); render();
+let openSeat = 0;
+function openPicker(seat) {
+  if (!roster.length) { $('#rosterBox').open = true; say('먼저 «명단 넣기»에서 명단을 저장해 주세요.', false); return; }
+  openSeat = seat;
+  const cur = pick[seat], used = new Set(Object.values(pick).map(String));
+  $('#pickTitle').textContent = `${seat}번 자리 — 내 번호를 누르세요`;
+  $('#nums').innerHTML = roster.map(r => {
+    const v = String(r.번호), mine = String(cur) === v;
+    return `<button type="button" data-no="${esc(v)}"${mine ? ' class="me"' : ''}${used.has(v) && !mine ? ' disabled' : ''}>${esc(v)}</button>`;
+  }).join('');
+  $('#pickClear').hidden = !cur;
+  $('#picker').classList.add('show');
+}
+function closePicker() { $('#picker').classList.remove('show'); openSeat = 0; }
+$('#room').addEventListener('click', e => { const b = e.target.closest('.pickbtn'); if (b) openPicker(+b.dataset.seat); });
+$('#nums').addEventListener('click', e => {
+  const b = e.target.closest('button[data-no]'); if (!b || b.disabled || !openSeat) return;
+  pick[openSeat] = +b.dataset.no; save(); closePicker(); render();
 });
+$('#pickClear').onclick = () => { if (openSeat) { delete pick[openSeat]; save(); } closePicker(); render(); };
+$('#pickClose').onclick = closePicker;
+$('#picker').addEventListener('click', e => { if (e.target.id === 'picker') closePicker(); });
 function save() { LS.setItem(K_PICK, JSON.stringify(pick)); }
 $('#clearSeats').onclick = async () => { if (await ask('고른 자리를 모두 비울까요? (명단은 남아요)')) { pick = {}; save(); render(); } };
 
